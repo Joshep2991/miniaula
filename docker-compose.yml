@@ -1,0 +1,18 @@
+services:
+  # ===== Base de datos =====
+  db:
+    image: postgres:16-alpine
+    container_name: miniaula_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${BD_USUARIO}
+      POSTGRES_PASSWORD: ${BD_PASSWORD}
+      POSTGRES_DB: ${BD_NOMBRE}
+    ports:
+      - "${BD_PUERTO}:5432"
+    volumes:
+      - datos_postgres:/var/lib/postgresql/data
+
+# ===== Volumenes =====
+volumes:
+  datos_postgres:
