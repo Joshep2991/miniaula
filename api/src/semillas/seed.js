@@ -252,7 +252,7 @@ async function ejecutarSemilla() {
 try {
   await ejecutarSemilla();
 } catch (error) {
-  console.error('Error en la semilla:', error.message);
+  console.error('Error en la semilla:', error);
   process.exitCode = 1;
 } finally {
   await sequelize.close();
