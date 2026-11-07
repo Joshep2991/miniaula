@@ -1,9 +1,15 @@
 import jwt from 'jsonwebtoken';
 
-export const generarToken = (usuario) => {
-    return jwt.sign(
-        { id: usuario.id, rol: usuario.rol },
-        process.env.JWT_SECRET || 'secreto_desarrollo',
-        { expiresIn: '24h' }
-    );
+const obtenerSecreto = () => {
+    const secreto = process.env.JWT_SECRETO;
+    if (!secreto) {
+        throw new Error('Falta la variable JWT_SECRETO en el .env');
+    }
+    return secreto;
 };
+
+export const generarToken = (usuario) => jwt.sign(
+    { id: usuario.id, rol: usuario.rol },
+    obtenerSecreto(),
+    { expiresIn: '24h' }
+);

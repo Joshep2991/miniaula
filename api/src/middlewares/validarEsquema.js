@@ -1,17 +1,19 @@
 import { ErrorAplicacion } from '../utilidades/ErrorAplicacion.js';
 
-export const validarEsquema = (esquema) => (req, res, next) => {
-    try {
-        req.body = esquema.parse(req.body);
-        next();
-    } catch (err) {
-        const fallos = err.errors || err.issues;
-        
-        if (fallos) {
-            const mensajes = fallos.map((e) => `${e.path.join('.')}: ${e.message}`).join(' | ');
-            next(new ErrorAplicacion(`Validacion fallida - ${mensajes}`, 400));
-        } else {
-            next(err);
-        }
+export const validarEsquema = (esquema, origen = 'body') => (req, res, next) => {
+    const resultado = esquema.safeParse(req[origen]);
+
+    if (!resultado.success) {
+        const detalles = resultado.error.issues.map((problema) => ({
+            campo: problema.path.join('.'),
+            mensaje: problema.message
+        }));
+        return next(new ErrorAplicacion(400, 'ERROR_VALIDACION', 'Datos de entrada invalidos', detalles));
     }
+
+    if (origen === 'body') {
+        req.body = resultado.data;
+    }
+
+    next();
 };
