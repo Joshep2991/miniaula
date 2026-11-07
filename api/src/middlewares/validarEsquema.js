@@ -1,19 +1,19 @@
 import { ErrorAplicacion } from '../utilidades/ErrorAplicacion.js';
 
-export const validarEsquema = (esquema) => (req, res, next) => {
-    try {
-        esquema.parse({
-            body: req.body,
-            query: req.query,
-            params: req.params,
-        });
-        next();
-    } catch (err) {
-        const detalles = err.errors.map((e) => ({
-            campo: e.path.join('.'),
-            mensaje: e.message,
+export const validarEsquema = (esquema, origen = 'body') => (req, res, next) => {
+    const resultado = esquema.safeParse(req[origen]);
+
+    if (!resultado.success) {
+        const detalles = resultado.error.issues.map((problema) => ({
+            campo: problema.path.join('.'),
+            mensaje: problema.message
         }));
-        
-        next(new ErrorAplicacion(400, 'ERROR_VALIDACION', 'Datos de entrada inválidos', detalles));
+        return next(new ErrorAplicacion(400, 'ERROR_VALIDACION', 'Datos de entrada invalidos', detalles));
     }
+
+    if (origen === 'body') {
+        req.body = resultado.data;
+    }
+
+    next();
 };
