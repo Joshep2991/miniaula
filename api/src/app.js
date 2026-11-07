@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import { manejadorErrores } from './middlewares/manejadorErrores.js';
 import authRutas from './rutas/authRutas.js';
+import usuarioRutas from './rutas/usuarioRutas.js';
 
 const app = express();
 
@@ -17,6 +18,7 @@ app.get('/api/salud', (req, res) => {
 });
 
 app.use('/api/auth', authRutas);
+app.use('/api/users', usuarioRutas);
 
 app.use(manejadorErrores);
 
