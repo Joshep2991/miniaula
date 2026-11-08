@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { iniciarSesionUsuario } from '../servicios/autenticacion.servicio.js';
+import { useAutenticacion } from '../hooks/useAutenticacion.js';
+import { obtenerMensajeError } from '../utilidades/errores.js';
 
 export default function PaginaLogin() {
-    const navegar = useNavigate();
+    const { iniciarSesion } = useAutenticacion();
     const [formulario, setFormulario] = useState({ email: '', password: '' });
     const [error, setError] = useState('');
     const [cargando, setCargando] = useState(false);
@@ -33,13 +35,9 @@ export default function PaginaLogin() {
         setCargando(true);
         try {
             const respuesta = await iniciarSesionUsuario(formulario);
-            localStorage.setItem('token', respuesta.token);
-            localStorage.setItem('usuario', JSON.stringify(respuesta.usuario));
-            navegar('/');
+            iniciarSesion(respuesta.token, respuesta.usuario);
         } catch (err) {
-            const errorApi = err.response?.data?.error;
-            const detalle = errorApi?.details?.[0]?.mensaje;
-            setError(detalle || errorApi?.message || 'Error al iniciar sesion');
+            setError(obtenerMensajeError(err, 'Error al iniciar sesion'));
         } finally {
             setCargando(false);
         }
