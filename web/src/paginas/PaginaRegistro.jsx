@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { registrarUsuario } from '../servicios/autenticacion.servicio.js';
+import { useAutenticacion } from '../hooks/useAutenticacion.js';
+import { obtenerMensajeError } from '../utilidades/errores.js';
 
 export default function PaginaRegistro() {
-    const navegar = useNavigate();
+    const { iniciarSesion } = useAutenticacion();
     const [formulario, setFormulario] = useState({
         nombre: '',
         email: '',
@@ -42,13 +44,9 @@ export default function PaginaRegistro() {
         setCargando(true);
         try {
             const respuesta = await registrarUsuario(formulario);
-            localStorage.setItem('token', respuesta.token);
-            localStorage.setItem('usuario', JSON.stringify(respuesta.usuario));
-            navegar('/');
+            iniciarSesion(respuesta.token, respuesta.usuario);
         } catch (err) {
-            const errorApi = err.response?.data?.error;
-            const detalle = errorApi?.details?.[0]?.mensaje;
-            setError(detalle || errorApi?.message || 'Error al registrar usuario');
+            setError(obtenerMensajeError(err, 'Error al registrar usuario'));
         } finally {
             setCargando(false);
         }
