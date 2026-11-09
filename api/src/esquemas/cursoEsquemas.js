@@ -27,3 +27,9 @@ export const esquemaActualizarCurso = esquemaCurso
     .refine((datos) => Object.keys(datos).length > 0, {
         message: 'Debes enviar al menos un campo para actualizar'
     });
+
+    export const esquemaCambiarEstado = z.object({
+    estado: z.enum(['publicado', 'archivado'], {
+        errorMap: () => ({ message: "El estado debe ser 'publicado' o 'archivado'" })
+    })
+});

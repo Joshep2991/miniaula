@@ -44,3 +44,21 @@ export const actualizarCurso = async (req, res, next) => {
         next(error);
     }
 };
+
+export const eliminarCurso = async (req, res, next) => {
+    try {
+        await cursoServicio.eliminarCurso(req.curso.id);
+        res.status(204).send();
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const cambiarEstadoCurso = async (req, res, next) => {
+    try {
+        const cursoActualizado = await cursoServicio.cambiarEstadoCurso(req.curso.id, req.body.estado);
+        res.status(200).json({ mensaje: 'Estado actualizado con exito', curso: cursoActualizado });
+    } catch (error) {
+        next(error);
+    }
+};
