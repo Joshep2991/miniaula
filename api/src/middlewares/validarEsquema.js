@@ -11,6 +11,8 @@ export const validarEsquema = (esquema, origen = 'body') => (req, res, next) => 
         return next(new ErrorAplicacion(400, 'ERROR_VALIDACION', 'Datos de entrada invalidos', detalles));
     }
 
+    req.datosValidados = { ...req.datosValidados, [origen]: resultado.data };
+
     if (origen === 'body') {
         req.body = resultado.data;
     }

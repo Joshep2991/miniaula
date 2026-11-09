@@ -6,6 +6,7 @@ import { manejadorErrores } from './middlewares/manejadorErrores.js';
 import authRutas from './rutas/authRutas.js';
 import usuarioRutas from './rutas/usuarioRutas.js';
 import cursoRutas from './rutas/cursoRutas.js';
+import instructorRutas from './rutas/instructorRutas.js';
 
 const app = express();
 
@@ -21,6 +22,7 @@ app.get('/api/salud', (req, res) => {
 app.use('/api/auth', authRutas);
 app.use('/api/users', usuarioRutas);
 app.use('/api/cursos', cursoRutas);
+app.use('/api/instructor', instructorRutas);
 
 app.use(manejadorErrores);
 
