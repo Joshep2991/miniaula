@@ -1,25 +1,37 @@
-import { Op } from 'sequelize';
-import { Curso, Leccion } from '../modelos/index.js';
+import { Op, literal } from 'sequelize';
+import { Curso, Leccion, Usuario } from '../modelos/index.js';
 import { ErrorAplicacion } from '../utilidades/ErrorAplicacion.js';
 
-export const obtenerCursos = async (query = {}) => {
-    const page = parseInt(query.page, 10) || 1;
-    const limit = parseInt(query.limit, 10) || 6;
-    const offset = (page - 1) * limit;
-    const where = { estado: 'publicado' };
+const INSTRUCTOR_PUBLICO = {
+    model: Usuario,
+    as: 'instructor',
+    attributes: ['id', 'nombre']
+};
 
-    if (query.q) {
-        where.titulo = { [Op.iLike]: `%${query.q}%` };
+const TOTAL_LECCIONES = [
+    literal('(SELECT COUNT(*)::int FROM "lecciones" WHERE "lecciones"."cursoId" = "Curso"."id")'),
+    'totalLecciones'
+];
+
+const ORDEN_RECIENTES = [['creadoEn', 'DESC'], ['id', 'DESC']];
+
+export const obtenerCursos = async ({ q, categoria, page, limit }) => {
+    const donde = { estado: 'publicado' };
+
+    if (q) {
+        donde.titulo = { [Op.iLike]: `%${q}%` };
     }
-    if (query.categoria) {
-        where.categoria = query.categoria;
+    if (categoria) {
+        donde.categoria = categoria;
     }
 
     const { count, rows } = await Curso.findAndCountAll({
-        where,
+        where: donde,
+        attributes: { include: [TOTAL_LECCIONES] },
+        include: [INSTRUCTOR_PUBLICO],
         limit,
-        offset,
-        order: [['creadoEn', 'DESC']]
+        offset: (page - 1) * limit,
+        order: ORDEN_RECIENTES
     });
 
     return {
@@ -34,12 +46,14 @@ export const obtenerCursoPorId = async (id) => {
     const curso = await Curso.findOne({
         where: { id, estado: 'publicado' },
         include: [
+            INSTRUCTOR_PUBLICO,
             {
                 model: Leccion,
+                as: 'lecciones',
                 attributes: ['id', 'titulo', 'tipo', 'orden']
             }
         ],
-        order: [[Leccion, 'orden', 'ASC']]
+        order: [[{ model: Leccion, as: 'lecciones' }, 'orden', 'ASC']]
     });
 
     if (!curso) {
@@ -48,3 +62,17 @@ export const obtenerCursoPorId = async (id) => {
 
     return curso;
 };
+
+export const obtenerCursosDeInstructor = (instructorId) => Curso.findAll({
+    where: { instructorId },
+    attributes: { include: [TOTAL_LECCIONES] },
+    order: ORDEN_RECIENTES
+});
+
+export const crearCurso = (instructorId, datos) => Curso.create({
+    ...datos,
+    estado: 'borrador',
+    instructorId
+});
+
+export const actualizarCurso = (curso, datos) => curso.update(datos);
