@@ -1,11 +1,13 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import ProveedorAutenticacion from './contextos/AutenticacionContexto.jsx';
 import RutaPublica from './componentes/RutaPublica.jsx';
 import RutaProtegida from './componentes/RutaProtegida.jsx';
 import DisenoPrincipal from './componentes/DisenoPrincipal.jsx';
+import RedireccionInicio from './componentes/RedireccionInicio.jsx';
 import PaginaLogin from './paginas/PaginaLogin.jsx';
 import PaginaRegistro from './paginas/PaginaRegistro.jsx';
 import PaginaPerfil from './paginas/PaginaPerfil.jsx';
+import PaginaCatalogo from './paginas/PaginaCatalogo.jsx';
 
 export default function App() {
     return (
@@ -20,10 +22,14 @@ export default function App() {
                     <Route element={<RutaProtegida />}>
                         <Route element={<DisenoPrincipal />}>
                             <Route path="/perfil" element={<PaginaPerfil />} />
+
+                            <Route element={<RutaProtegida rolesPermitidos={['estudiante']} />}>
+                                <Route path="/catalogo" element={<PaginaCatalogo />} />
+                            </Route>
                         </Route>
                     </Route>
 
-                    <Route path="*" element={<Navigate to="/perfil" replace />} />
+                    <Route path="*" element={<RedireccionInicio />} />
                 </Routes>
             </ProveedorAutenticacion>
         </BrowserRouter>

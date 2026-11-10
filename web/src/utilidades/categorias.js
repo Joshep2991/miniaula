@@ -1,0 +1,1 @@
+export const CATEGORIAS = ['Programacion', 'Diseño', 'Idiomas'];

@@ -1,9 +1,12 @@
 export const RUTA_INICIO_POR_ROL = {
-    estudiante: '/perfil',
+    estudiante: '/catalogo',
     instructor: '/perfil'
 };
 
 export const ENLACES_POR_ROL = {
-    estudiante: [{ ruta: '/perfil', texto: 'Mi perfil' }],
+    estudiante: [
+        { ruta: '/catalogo', texto: 'Catalogo' },
+        { ruta: '/perfil', texto: 'Mi perfil' }
+    ],
     instructor: [{ ruta: '/perfil', texto: 'Mi perfil' }]
 };
