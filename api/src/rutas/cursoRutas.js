@@ -7,7 +7,8 @@ import {
     esquemaId,
     esquemaListado,
     esquemaCrearCurso,
-    esquemaActualizarCurso
+    esquemaActualizarCurso,
+    esquemaCambiarEstado
 } from '../esquemas/cursoEsquemas.js';
 
 const enrutador = Router();
@@ -32,6 +33,25 @@ enrutador.put(
     verificarDuenoCurso,
     validarEsquema(esquemaActualizarCurso),
     cursoControlador.actualizarCurso
+);
+
+enrutador.patch(
+    '/:id/estado',
+    verificarSesion,
+    requerirRol('instructor'),
+    validarEsquema(esquemaId, 'params'),
+    verificarDuenoCurso,
+    validarEsquema(esquemaCambiarEstado),
+    cursoControlador.cambiarEstadoCurso
+);
+
+enrutador.delete(
+    '/:id',
+    verificarSesion,
+    requerirRol('instructor'),
+    validarEsquema(esquemaId, 'params'),
+    verificarDuenoCurso,
+    cursoControlador.eliminarCurso
 );
 
 export default enrutador;
