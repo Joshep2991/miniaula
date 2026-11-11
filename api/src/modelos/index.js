@@ -12,8 +12,8 @@ Curso.belongsTo(Usuario, { foreignKey: 'instructorId', as: 'instructor' });
 Curso.hasMany(Leccion, { foreignKey: 'cursoId', as: 'lecciones' });
 Leccion.belongsTo(Curso, { foreignKey: 'cursoId' });
 
-Leccion.hasMany(Pregunta, { foreignKey: 'leccionId', as: 'preguntas' });
-Pregunta.belongsTo(Leccion, { foreignKey: 'leccionId' });
+Leccion.hasMany(Pregunta, { foreignKey: 'leccionId', as: 'preguntas', onDelete: 'CASCADE' });
+Pregunta.belongsTo(Leccion, { foreignKey: 'leccionId', onDelete: 'CASCADE' });
 
 Usuario.hasMany(Inscripcion, { foreignKey: 'estudianteId', as: 'inscripciones' });
 Inscripcion.belongsTo(Usuario, { foreignKey: 'estudianteId', as: 'estudiante' });
@@ -21,11 +21,11 @@ Inscripcion.belongsTo(Usuario, { foreignKey: 'estudianteId', as: 'estudiante' })
 Curso.hasMany(Inscripcion, { foreignKey: 'cursoId', as: 'inscripciones' });
 Inscripcion.belongsTo(Curso, { foreignKey: 'cursoId' });
 
-Inscripcion.hasMany(Progreso, { foreignKey: 'inscripcionId', as: 'progresos' });
-Progreso.belongsTo(Inscripcion, { foreignKey: 'inscripcionId' });
+Inscripcion.hasMany(Progreso, { foreignKey: 'inscripcionId', as: 'progresos', onDelete: 'CASCADE' });
+Progreso.belongsTo(Inscripcion, { foreignKey: 'inscripcionId', onDelete: 'CASCADE' });
 
-Leccion.hasMany(Progreso, { foreignKey: 'leccionId', as: 'progresos' });
-Progreso.belongsTo(Leccion, { foreignKey: 'leccionId' });
+Leccion.hasMany(Progreso, { foreignKey: 'leccionId', as: 'progresos', onDelete: 'CASCADE' });
+Progreso.belongsTo(Leccion, { foreignKey: 'leccionId', onDelete: 'CASCADE' });
 
 export {
     sequelize,
