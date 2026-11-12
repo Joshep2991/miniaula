@@ -12,6 +12,10 @@ try {
     console.log(`Servidor de MiniAula ejecutandose en el puerto ${PUERTO}`);
   });
 } catch (error) {
-  console.error('No se pudo iniciar el servidor:', error.message);
+  const causa = error.message || error.original?.code || error.name;
+  console.error(`No se pudo iniciar el servidor: ${causa}`);
+  if (error.name === 'SequelizeConnectionRefusedError') {
+    console.error('La base de datos no responde. Abre Docker Desktop y ejecuta: docker compose up -d db');
+  }
   process.exit(1);
 }

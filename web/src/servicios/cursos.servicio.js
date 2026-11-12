@@ -9,3 +9,17 @@ export const obtenerDetalleCurso = async (id) => {
     const { data } = await api.get(`/cursos/${id}`);
     return data;
 };
+
+export const obtenerCursosInstructor = async () => {
+    const { data } = await api.get('/instructor/cursos');
+    return data;
+};
+
+export const cambiarEstadoCurso = async (id, estado) => {
+    const { data } = await api.patch(`/cursos/${id}/estado`, { estado });
+    return data;
+};
+
+export const eliminarCurso = async (id) => {
+    await api.delete(`/cursos/${id}`);
+};
