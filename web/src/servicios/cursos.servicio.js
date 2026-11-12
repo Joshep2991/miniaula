@@ -23,3 +23,13 @@ export const cambiarEstadoCurso = async (id, estado) => {
 export const eliminarCurso = async (id) => {
     await api.delete(`/cursos/${id}`);
 };
+
+export const crearCurso = async (datos) => {
+    const { data } = await api.post('/cursos', datos);
+    return data;
+};
+
+export const actualizarCurso = async (id, datos) => {
+    const { data } = await api.put(`/cursos/${id}`, datos);
+    return data;
+};
