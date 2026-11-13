@@ -8,6 +8,7 @@ import usuarioRutas from './rutas/usuarioRutas.js';
 import cursoRutas from './rutas/cursoRutas.js';
 import instructorRutas from './rutas/instructorRutas.js';
 import leccionRutas from './rutas/leccionRutas.js';
+import preguntaRutas from './rutas/preguntaRutas.js';
 
 const app = express();
 
@@ -25,6 +26,7 @@ app.use('/api/users', usuarioRutas);
 app.use('/api/cursos', cursoRutas);
 app.use('/api/instructor', instructorRutas);
 app.use('/api', leccionRutas);
+app.use('/api', preguntaRutas);
 
 app.use(manejadorErrores);
 
