@@ -10,6 +10,7 @@ import PaginaPerfil from './paginas/PaginaPerfil.jsx';
 import PaginaCatalogo from './paginas/PaginaCatalogo.jsx';
 import PaginaDetalleCurso from './paginas/PaginaDetalleCurso.jsx';
 import PaginaCursosInstructor from './paginas/PaginaCursosInstructor.jsx';
+import PaginaEditorCurso from './paginas/PaginaEditorCurso.jsx';
 
 export default function App() {
     return (
@@ -32,6 +33,8 @@ export default function App() {
 
                             <Route element={<RutaProtegida rolesPermitidos={['instructor']} />}>
                                 <Route path="/instructor/cursos" element={<PaginaCursosInstructor />} />
+                                <Route path="/instructor/cursos/nuevo" element={<PaginaEditorCurso />} />
+                                <Route path="/instructor/cursos/:id/editar" element={<PaginaEditorCurso />} />
                             </Route>
                         </Route>
                     </Route>
