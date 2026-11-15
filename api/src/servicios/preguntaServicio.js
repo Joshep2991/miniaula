@@ -1,13 +1,18 @@
 import { Pregunta } from '../modelos/index.js';
+import { ErrorAplicacion } from '../utilidades/ErrorAplicacion.js';
 
-export const crearPregunta = async (leccionId, datos) => {
-    return await Pregunta.create({ ...datos, leccionId });
+export const crearPregunta = (leccion, datos) => {
+    if (leccion.tipo !== 'cuestionario') {
+        throw new ErrorAplicacion(
+            422,
+            'LECCION_NO_ES_CUESTIONARIO',
+            'Solo se pueden agregar preguntas a una leccion de tipo cuestionario'
+        );
+    }
+
+    return Pregunta.create({ ...datos, leccionId: leccion.id });
 };
 
-export const actualizarPregunta = async (pregunta, datos) => {
-    return await pregunta.update(datos);
-};
+export const actualizarPregunta = (pregunta, datos) => pregunta.update(datos);
 
-export const eliminarPregunta = async (pregunta) => {
-    await pregunta.destroy();
-};
+export const eliminarPregunta = (pregunta) => pregunta.destroy();

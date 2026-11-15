@@ -3,14 +3,16 @@ import * as preguntaControlador from '../controladores/preguntaControlador.js';
 import { validarEsquema } from '../middlewares/validarEsquema.js';
 import { verificarSesion, requerirRol } from '../middlewares/autenticar.js';
 import { verificarDuenoLeccion, verificarDuenoPregunta } from '../middlewares/autorizarRecurso.js';
-import { esquemaId, esquemaPregunta } from '../esquemas/preguntaEsquemas.js';
+import { esquemaId } from '../esquemas/cursoEsquemas.js';
+import { esquemaPregunta } from '../esquemas/preguntaEsquemas.js';
 
 const enrutador = Router();
 
-enrutador.use(verificarSesion, requerirRol('instructor'));
+const soloInstructor = [verificarSesion, requerirRol('instructor')];
 
 enrutador.post(
     '/lecciones/:id/preguntas',
+    ...soloInstructor,
     validarEsquema(esquemaId, 'params'),
     verificarDuenoLeccion,
     validarEsquema(esquemaPregunta),
@@ -19,6 +21,7 @@ enrutador.post(
 
 enrutador.put(
     '/preguntas/:id',
+    ...soloInstructor,
     validarEsquema(esquemaId, 'params'),
     verificarDuenoPregunta,
     validarEsquema(esquemaPregunta),
@@ -27,6 +30,7 @@ enrutador.put(
 
 enrutador.delete(
     '/preguntas/:id',
+    ...soloInstructor,
     validarEsquema(esquemaId, 'params'),
     verificarDuenoPregunta,
     preguntaControlador.eliminarPregunta

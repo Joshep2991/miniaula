@@ -1,13 +1,9 @@
 import * as preguntaServicio from '../servicios/preguntaServicio.js';
-import { ErrorAplicacion } from '../utilidades/ErrorAplicacion.js';
 
 export const crearPregunta = async (req, res, next) => {
     try {
-        if (req.leccion.tipo !== 'cuestionario') {
-            throw new ErrorAplicacion(400, 'TIPO_INVALIDO', 'La leccion debe ser cuestionario');
-        }
-        const pregunta = await preguntaServicio.crearPregunta(req.leccion.id, req.body);
-        res.status(201).json(pregunta);
+        const pregunta = await preguntaServicio.crearPregunta(req.leccion, req.body);
+        res.status(201).json({ mensaje: 'Pregunta creada con exito', pregunta });
     } catch (error) {
         next(error);
     }
@@ -16,7 +12,7 @@ export const crearPregunta = async (req, res, next) => {
 export const actualizarPregunta = async (req, res, next) => {
     try {
         const pregunta = await preguntaServicio.actualizarPregunta(req.pregunta, req.body);
-        res.status(200).json(pregunta);
+        res.status(200).json({ mensaje: 'Pregunta actualizada con exito', pregunta });
     } catch (error) {
         next(error);
     }

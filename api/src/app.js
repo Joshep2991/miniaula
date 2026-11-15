@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import { manejadorErrores } from './middlewares/manejadorErrores.js';
+import { ErrorAplicacion } from './utilidades/ErrorAplicacion.js';
 import authRutas from './rutas/authRutas.js';
 import usuarioRutas from './rutas/usuarioRutas.js';
 import cursoRutas from './rutas/cursoRutas.js';
@@ -27,6 +28,10 @@ app.use('/api/cursos', cursoRutas);
 app.use('/api/instructor', instructorRutas);
 app.use('/api', leccionRutas);
 app.use('/api', preguntaRutas);
+
+app.use((req, res, next) => {
+    next(new ErrorAplicacion(404, 'RUTA_NO_ENCONTRADA', 'La ruta solicitada no existe'));
+});
 
 app.use(manejadorErrores);
 
