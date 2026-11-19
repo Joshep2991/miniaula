@@ -1,9 +1,6 @@
 import api from './api.js';
 
-export const obtenerLeccionesCurso = async (cursoId) => {
-    const { data } = await api.get(`/cursos/${cursoId}/lecciones`);
-    return data;
-};
+export { obtenerLecciones as obtenerLeccionesCurso } from './lecciones.servicio.js';
 
 export const crearPregunta = async (leccionId, pregunta) => {
     const { data } = await api.post(`/lecciones/${leccionId}/preguntas`, pregunta);

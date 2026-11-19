@@ -1,4 +1,4 @@
-import { sequelize, Leccion } from '../modelos/index.js';
+import { sequelize, Leccion, Pregunta } from '../modelos/index.js';
 import { ErrorAplicacion } from '../utilidades/ErrorAplicacion.js';
 
 const CAMPOS_EDITABLES = {
@@ -14,7 +14,11 @@ const seleccionarCampos = (datos, campos) => Object.fromEntries(
 
 export const obtenerLeccionesDeCurso = (cursoId) => Leccion.findAll({
     where: { cursoId },
-    order: [['orden', 'ASC']]
+    include: [{ model: Pregunta, as: 'preguntas' }],
+    order: [
+        ['orden', 'ASC'],
+        [{ model: Pregunta, as: 'preguntas' }, 'id', 'ASC']
+    ]
 });
 
 export const crearLeccion = async (cursoId, datos) => {
