@@ -10,6 +10,7 @@ import cursoRutas from './rutas/cursoRutas.js';
 import instructorRutas from './rutas/instructorRutas.js';
 import leccionRutas from './rutas/leccionRutas.js';
 import preguntaRutas from './rutas/preguntaRutas.js';
+import inscripcionRutas from './rutas/inscripcionRutas.js';
 
 const app = express();
 
@@ -28,6 +29,7 @@ app.use('/api/cursos', cursoRutas);
 app.use('/api/instructor', instructorRutas);
 app.use('/api', leccionRutas);
 app.use('/api', preguntaRutas);
+app.use('/api', inscripcionRutas);
 
 app.use((req, res, next) => {
     next(new ErrorAplicacion(404, 'RUTA_NO_ENCONTRADA', 'La ruta solicitada no existe'));
