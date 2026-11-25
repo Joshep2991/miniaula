@@ -9,6 +9,7 @@ import {
 import { obtenerMensajeError } from '../utilidades/errores.js';
 import EstadoVista from '../componentes/EstadoVista.jsx';
 import Alerta from '../componentes/Alerta.jsx';
+import VistaCuestionario from '../componentes/VistaCuestionario.jsx';
 
 const ESTADOS_LECCION = {
     completada: {
@@ -210,55 +211,6 @@ function ContenidoLeccion({
     );
 }
 
-function CuestionarioPendiente({ leccion, progreso }) {
-    return (
-        <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                <div className="bg-slate-50 rounded-lg p-3">
-                    <p className="text-xs text-slate-500">
-                        Preguntas
-                    </p>
-
-                    <p className="text-xl font-bold text-slate-800">
-                        {leccion.preguntas?.length ?? 0}
-                    </p>
-                </div>
-
-                <div className="bg-slate-50 rounded-lg p-3">
-                    <p className="text-xs text-slate-500">
-                        Nota minima
-                    </p>
-
-                    <p className="text-xl font-bold text-slate-800">
-                        {leccion.notaMinima}/100
-                    </p>
-                </div>
-
-                <div className="bg-slate-50 rounded-lg p-3">
-                    <p className="text-xs text-slate-500">
-                        Intentos usados
-                    </p>
-
-                    <p className="text-xl font-bold text-slate-800">
-                        {progreso.intentos}/3
-                    </p>
-                </div>
-            </div>
-
-            {progreso.completada ? (
-                <div className="bg-green-50 text-green-700 border border-green-200 rounded-lg p-4">
-                    Cuestionario aprobado. Mejor nota: {progreso.mejorNota}/100.
-                </div>
-            ) : (
-                <div className="bg-blue-50 border border-blue-200 text-blue-700 rounded-lg p-4">
-                    Debes aprobar este cuestionario para continuar con el curso.
-                    La interfaz de evaluacion estara disponible proximamente.
-                </div>
-            )}
-        </div>
-    );
-}
-
 function DetalleLeccion({
     leccionId,
     indice,
@@ -266,8 +218,10 @@ function DetalleLeccion({
     anterior,
     siguiente,
     guardando,
+    resultadoIntento,
     alSeleccionar,
-    alCompletar
+    alCompletar,
+    alRegistrarResultado
 }) {
     const { datos, cargando, error, recargar } = usePeticion(
         obtenerLeccionEstudiante,
@@ -317,9 +271,14 @@ function DetalleLeccion({
                                 alCompletar={alCompletar}
                             />
                         ) : (
-                            <CuestionarioPendiente
+                            <VistaCuestionario
                                 leccion={datos.leccion}
                                 progreso={datos.progreso}
+                                resultadoIntento={resultadoIntento}
+                                siguiente={siguiente}
+                                guardandoAula={guardando}
+                                alGuardarResultado={alRegistrarResultado}
+                                alIrSiguiente={alSeleccionar}
                             />
                         )}
 
@@ -364,6 +323,7 @@ function AulaCurso({ cursoId }) {
     );
 
     const [leccionSeleccionada, setLeccionSeleccionada] = useState(null);
+    const [resultadosPorLeccion, setResultadosPorLeccion] = useState({});
     const [guardando, setGuardando] = useState(false);
     const [alerta, setAlerta] = useState(null);
 
@@ -427,6 +387,24 @@ function AulaCurso({ cursoId }) {
         } finally {
             setGuardando(false);
         }
+    };
+
+    const registrarResultadoCuestionario = (leccionId, resultado) => {
+        setLeccionSeleccionada(leccionId);
+        setResultadosPorLeccion((anterior) => ({
+            ...anterior,
+            [leccionId]: resultado
+        }));
+        setAlerta({
+            tipo: resultado.aprobado || resultado.completada ? 'exito' : 'error',
+            texto: resultado.cursoCompletado
+                ? 'Felicidades, completaste el curso'
+                : resultado.mensaje ||
+                    (resultado.aprobado
+                        ? 'Cuestionario aprobado'
+                        : 'Cuestionario no aprobado')
+        });
+        recargar();
     };
 
     return (
@@ -507,8 +485,10 @@ function AulaCurso({ cursoId }) {
                                         anterior={lecciones[indiceActual - 1]}
                                         siguiente={lecciones[indiceActual + 1]}
                                         guardando={guardando}
+                                        resultadoIntento={resultadosPorLeccion[leccionActual.id]}
                                         alSeleccionar={seleccionarLeccion}
                                         alCompletar={marcarCompletada}
+                                        alRegistrarResultado={registrarResultadoCuestionario}
                                     />
                                 ) : (
                                     <div className="bg-white rounded-xl shadow-md p-6 text-center text-slate-500">

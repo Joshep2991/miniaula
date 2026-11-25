@@ -14,3 +14,8 @@ export const completarLeccion = async (id) => {
     const { data } = await api.post(`/lecciones/${id}/completar`);
     return data;
 };
+
+export const registrarIntentoCuestionario = async (id, respuestas) => {
+    const { data } = await api.post(`/lecciones/${id}/intentos`, { respuestas });
+    return data;
+};
