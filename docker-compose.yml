@@ -1,5 +1,4 @@
 services:
-  # ===== Base de datos =====
   db:
     image: postgres:16-alpine
     container_name: miniaula_db
@@ -12,7 +11,44 @@ services:
       - "${BD_PUERTO}:5432"
     volumes:
       - datos_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${BD_USUARIO} -d ${BD_NOMBRE}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
-# ===== Volumenes =====
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: miniaula_api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PUERTO_API: ${PUERTO_API:-4000}
+      JWT_SECRETO: ${JWT_SECRETO}
+      BD_HOST: db
+      BD_PUERTO: 5432
+      BD_USUARIO: ${BD_USUARIO}
+      BD_PASSWORD: ${BD_PASSWORD}
+      BD_NOMBRE: ${BD_NOMBRE}
+    ports:
+      - "${PUERTO_API:-4000}:4000"
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: /api
+    container_name: miniaula_web
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "${PUERTO_WEB:-8080}:80"
+
 volumes:
   datos_postgres:
