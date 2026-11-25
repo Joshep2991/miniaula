@@ -2,8 +2,13 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
+import swaggerUi from 'swagger-ui-express';
 import { manejadorErrores } from './middlewares/manejadorErrores.js';
 import { ErrorAplicacion } from './utilidades/ErrorAplicacion.js';
+import {
+    documentacionSwagger,
+    opcionesSwagger
+} from './config/swagger.js';
 import authRutas from './rutas/authRutas.js';
 import usuarioRutas from './rutas/usuarioRutas.js';
 import cursoRutas from './rutas/cursoRutas.js';
@@ -21,8 +26,24 @@ app.use(express.json());
 app.use(morgan('dev'));
 
 app.get('/api/salud', (req, res) => {
-    res.status(200).json({ estado: 'ok', mensaje: 'API de MiniAula funcionando correctamente' });
+    res.status(200).json({
+        estado: 'ok',
+        mensaje: 'API de MiniAula funcionando correctamente'
+    });
 });
+
+app.get('/api/docs.json', (req, res) => {
+    res.status(200).json(documentacionSwagger);
+});
+
+app.use(
+    '/api/docs',
+    swaggerUi.serve,
+    swaggerUi.setup(
+        documentacionSwagger,
+        opcionesSwagger
+    )
+);
 
 app.use('/api/auth', authRutas);
 app.use('/api/users', usuarioRutas);
@@ -34,7 +55,11 @@ app.use('/api', inscripcionRutas);
 app.use('/api', progresoRutas);
 
 app.use((req, res, next) => {
-    next(new ErrorAplicacion(404, 'RUTA_NO_ENCONTRADA', 'La ruta solicitada no existe'));
+    next(new ErrorAplicacion(
+        404,
+        'RUTA_NO_ENCONTRADA',
+        'La ruta solicitada no existe'
+    ));
 });
 
 app.use(manejadorErrores);
