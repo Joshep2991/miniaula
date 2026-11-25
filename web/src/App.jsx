@@ -12,6 +12,7 @@ import PaginaDetalleCurso from './paginas/PaginaDetalleCurso.jsx';
 import PaginaCursosInstructor from './paginas/PaginaCursosInstructor.jsx';
 import PaginaEditorCurso from './paginas/PaginaEditorCurso.jsx';
 import PaginaEditorPreguntas from './paginas/PaginaEditorPreguntas.jsx';
+import PaginaPanelInstructor from './paginas/PaginaPanelInstructor.jsx';
 import PaginaMisCursosEstudiante from './paginas/PaginaMisCursosEstudiante.jsx';
 import PaginaAulaCurso from './paginas/PaginaAulaCurso.jsx';
 
@@ -40,6 +41,7 @@ export default function App() {
                                 <Route path="/instructor/cursos" element={<PaginaCursosInstructor />} />
                                 <Route path="/instructor/cursos/nuevo" element={<PaginaEditorCurso />} />
                                 <Route path="/instructor/cursos/:id/editar" element={<PaginaEditorCurso />} />
+                                <Route path="/instructor/cursos/:id/panel" element={<PaginaPanelInstructor />} />
                                 <Route path="/instructor/cursos/:cursoId/lecciones/:leccionId/preguntas" element={<PaginaEditorPreguntas />} />
                             </Route>
                         </Route>

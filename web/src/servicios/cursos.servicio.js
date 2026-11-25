@@ -43,3 +43,8 @@ export const obtenerMisCursos = async () => {
     const { data } = await api.get('/inscripciones/mias');
     return data.datos;
 };
+
+export const obtenerResumenCurso = async (id) => {
+    const { data } = await api.get(`/instructor/cursos/${id}/resumen`);
+    return data;
+};
