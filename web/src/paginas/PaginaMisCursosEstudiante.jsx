@@ -40,9 +40,11 @@ export default function PaginaMisCursosEstudiante() {
                                     <span className="bg-blue-100 text-blue-800 text-xs font-semibold px-2 py-0.5 rounded">
                                         {curso.categoria}
                                     </span>
+
                                     <span className="bg-gray-100 text-gray-800 text-xs font-semibold px-2 py-0.5 rounded">
                                         {curso.nivel}
                                     </span>
+
                                     {curso.estado === 'archivado' && (
                                         <span className="bg-amber-100 text-amber-800 text-xs font-semibold px-2 py-0.5 rounded">
                                             Archivado
@@ -50,7 +52,10 @@ export default function PaginaMisCursosEstudiante() {
                                     )}
                                 </div>
 
-                                <h2 className="text-lg font-bold text-gray-900">{curso.titulo}</h2>
+                                <h2 className="text-lg font-bold text-gray-900">
+                                    {curso.titulo}
+                                </h2>
+
                                 <p className="text-sm text-gray-600 mt-1">
                                     Instructor: {curso.instructor?.nombre || 'No asignado'}
                                 </p>
@@ -60,6 +65,7 @@ export default function PaginaMisCursosEstudiante() {
                                 <p className="text-sm text-gray-700 mb-2">
                                     {curso.leccionesCompletadas} de {curso.totalLecciones} lecciones - {curso.porcentajeAvance}%
                                 </p>
+
                                 <div className="w-full bg-gray-200 rounded h-2 mb-4">
                                     <div
                                         className="bg-blue-600 h-2 rounded"
@@ -69,7 +75,7 @@ export default function PaginaMisCursosEstudiante() {
 
                                 <button
                                     type="button"
-                                    onClick={() => navigate(`/cursos/${curso.id}`)}
+                                    onClick={() => navigate(`/aula/${curso.id}`)}
                                     className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded"
                                 >
                                     {obtenerTextoBoton(curso)}
