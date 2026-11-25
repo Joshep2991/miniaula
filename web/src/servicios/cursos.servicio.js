@@ -33,3 +33,13 @@ export const actualizarCurso = async (id, datos) => {
     const { data } = await api.put(`/cursos/${id}`, datos);
     return data;
 };
+
+export const inscribirseEnCurso = async (id) => {
+    const { data } = await api.post(`/cursos/${id}/inscripcion`);
+    return data;
+};
+
+export const obtenerMisCursos = async () => {
+    const { data } = await api.get('/inscripciones/mias');
+    return data.datos;
+};
