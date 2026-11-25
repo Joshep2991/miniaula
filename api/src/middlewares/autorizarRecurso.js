@@ -1,4 +1,4 @@
-import { Curso, Leccion, Pregunta } from '../modelos/index.js';
+import { Curso, Leccion, Pregunta, Inscripcion } from '../modelos/index.js';
 import { ErrorAplicacion } from '../utilidades/ErrorAplicacion.js';
 
 const exigirDueno = (curso, usuarioId, mensaje) => {
@@ -60,6 +60,37 @@ export const verificarDuenoPregunta = async (req, res, next) => {
         req.pregunta = pregunta;
         req.leccion = leccion;
         req.curso = curso;
+        next();
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const verificarEstudianteInscrito = async (req, res, next) => {
+    try {
+        const leccion = await Leccion.findByPk(req.datosValidados.params.id);
+
+        if (!leccion) {
+            throw new ErrorAplicacion(404, 'LECCION_NO_ENCONTRADA', 'La leccion no existe');
+        }
+
+        const inscripcion = await Inscripcion.findOne({
+            where: {
+                estudianteId: req.usuario.id,
+                cursoId: leccion.cursoId
+            }
+        });
+
+        if (!inscripcion) {
+            throw new ErrorAplicacion(
+                403,
+                'NO_INSCRITO',
+                'Debes estar inscrito en el curso para acceder a sus lecciones'
+            );
+        }
+
+        req.leccion = leccion;
+        req.inscripcion = inscripcion;
         next();
     } catch (error) {
         next(error);

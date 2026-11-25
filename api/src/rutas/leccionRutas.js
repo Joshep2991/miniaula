@@ -1,7 +1,12 @@
 import { Router } from 'express';
 import * as leccionControlador from '../controladores/leccionControlador.js';
+import * as aprendizajeControlador from '../controladores/aprendizajeControlador.js';
 import { verificarSesion, requerirRol } from '../middlewares/autenticar.js';
-import { verificarDuenoCurso, verificarDuenoLeccion } from '../middlewares/autorizarRecurso.js';
+import {
+    verificarDuenoCurso,
+    verificarDuenoLeccion,
+    verificarEstudianteInscrito
+} from '../middlewares/autorizarRecurso.js';
 import { validarEsquema } from '../middlewares/validarEsquema.js';
 import { esquemaId } from '../esquemas/cursoEsquemas.js';
 import {
@@ -13,6 +18,7 @@ import {
 const enrutador = Router();
 
 const soloInstructor = [verificarSesion, requerirRol('instructor')];
+const soloEstudiante = [verificarSesion, requerirRol('estudiante')];
 
 enrutador.get(
     '/cursos/:id/lecciones',
@@ -55,6 +61,22 @@ enrutador.delete(
     validarEsquema(esquemaId, 'params'),
     verificarDuenoLeccion,
     leccionControlador.eliminarLeccion
+);
+
+enrutador.get(
+    '/lecciones/:id',
+    ...soloEstudiante,
+    validarEsquema(esquemaId, 'params'),
+    verificarEstudianteInscrito,
+    aprendizajeControlador.obtenerLeccion
+);
+
+enrutador.post(
+    '/lecciones/:id/completar',
+    ...soloEstudiante,
+    validarEsquema(esquemaId, 'params'),
+    verificarEstudianteInscrito,
+    aprendizajeControlador.completarLeccion
 );
 
 export default enrutador;
