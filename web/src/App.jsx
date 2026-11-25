@@ -9,10 +9,11 @@ import PaginaRegistro from './paginas/PaginaRegistro.jsx';
 import PaginaPerfil from './paginas/PaginaPerfil.jsx';
 import PaginaCatalogo from './paginas/PaginaCatalogo.jsx';
 import PaginaDetalleCurso from './paginas/PaginaDetalleCurso.jsx';
-import PaginaMisCursosEstudiante from './paginas/PaginaMisCursosEstudiante.jsx';
 import PaginaCursosInstructor from './paginas/PaginaCursosInstructor.jsx';
 import PaginaEditorCurso from './paginas/PaginaEditorCurso.jsx';
 import PaginaEditorPreguntas from './paginas/PaginaEditorPreguntas.jsx';
+import PaginaMisCursosEstudiante from './paginas/PaginaMisCursosEstudiante.jsx';
+import PaginaAulaCurso from './paginas/PaginaAulaCurso.jsx';
 
 export default function App() {
     return (
@@ -30,8 +31,9 @@ export default function App() {
 
                             <Route element={<RutaProtegida rolesPermitidos={['estudiante']} />}>
                                 <Route path="/catalogo" element={<PaginaCatalogo />} />
-                                <Route path="/mis-cursos" element={<PaginaMisCursosEstudiante />} />
                                 <Route path="/cursos/:id" element={<PaginaDetalleCurso />} />
+                                <Route path="/mis-cursos" element={<PaginaMisCursosEstudiante />} />
+                                <Route path="/aula/:id" element={<PaginaAulaCurso />} />
                             </Route>
 
                             <Route element={<RutaProtegida rolesPermitidos={['instructor']} />}>
