@@ -96,3 +96,34 @@ export const verificarEstudianteInscrito = async (req, res, next) => {
         next(error);
     }
 };
+
+export const verificarEstudianteInscritoCurso = async (req, res, next) => {
+    try {
+        const curso = await Curso.findByPk(req.datosValidados.params.id);
+
+        if (!curso) {
+            throw new ErrorAplicacion(404, 'CURSO_NO_ENCONTRADO', 'El curso no existe');
+        }
+
+        const inscripcion = await Inscripcion.findOne({
+            where: {
+                estudianteId: req.usuario.id,
+                cursoId: curso.id
+            }
+        });
+
+        if (!inscripcion) {
+            throw new ErrorAplicacion(
+                403,
+                'NO_INSCRITO',
+                'Debes estar inscrito en el curso para consultar tu progreso'
+            );
+        }
+
+        req.curso = curso;
+        req.inscripcion = inscripcion;
+        next();
+    } catch (error) {
+        next(error);
+    }
+};
