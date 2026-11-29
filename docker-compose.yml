@@ -29,6 +29,7 @@ services:
     environment:
       PUERTO_API: ${PUERTO_API:-4000}
       JWT_SECRETO: ${JWT_SECRETO}
+      ORIGEN_FRONTEND: ${ORIGEN_FRONTEND:-http://localhost:8080}
       BD_HOST: db
       BD_PUERTO: 5432
       BD_USUARIO: ${BD_USUARIO}

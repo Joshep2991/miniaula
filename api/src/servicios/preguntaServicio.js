@@ -1,4 +1,4 @@
-import { Pregunta } from '../modelos/index.js';
+import { sequelize, Curso, Leccion, Pregunta, Inscripcion } from '../modelos/index.js';
 import { ErrorAplicacion } from '../utilidades/ErrorAplicacion.js';
 
 export const crearPregunta = (leccion, datos) => {
@@ -15,4 +15,43 @@ export const crearPregunta = (leccion, datos) => {
 
 export const actualizarPregunta = (pregunta, datos) => pregunta.update(datos);
 
-export const eliminarPregunta = (pregunta) => pregunta.destroy();
+export const eliminarPregunta = async (pregunta) => {
+    return sequelize.transaction(async (transaccion) => {
+        const leccion = await Leccion.findByPk(pregunta.leccionId, {
+            transaction: transaccion
+        });
+
+        if (!leccion) {
+            throw new ErrorAplicacion(
+                404,
+                'LECCION_NO_ENCONTRADA',
+                'La leccion no existe'
+            );
+        }
+
+        const curso = await Curso.findByPk(leccion.cursoId, {
+            transaction: transaccion,
+            lock: transaccion.LOCK.UPDATE
+        });
+
+        const totalPreguntas = await Pregunta.count({
+            where: { leccionId: leccion.id },
+            transaction: transaccion
+        });
+
+        const totalInscritos = await Inscripcion.count({
+            where: { cursoId: curso.id },
+            transaction: transaccion
+        });
+
+        if (totalPreguntas <= 1 && (curso.estado === 'publicado' || totalInscritos > 0)) {
+            throw new ErrorAplicacion(
+                422,
+                'CUESTIONARIO_SIN_PREGUNTAS',
+                'El cuestionario debe conservar al menos una pregunta'
+            );
+        }
+
+        await pregunta.destroy({ transaction: transaccion });
+    });
+};

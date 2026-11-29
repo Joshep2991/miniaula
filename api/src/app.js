@@ -21,9 +21,11 @@ import progresoRutas from './rutas/progresoRutas.js';
 const app = express();
 
 app.use(helmet());
-app.use(cors());
-app.use(express.json());
+app.use(cors({
+    origin: process.env.ORIGEN_FRONTEND || 'http://localhost:8080'
+}));
 app.use(morgan('dev'));
+app.use(express.json());
 
 app.get('/api/salud', (req, res) => {
     res.status(200).json({

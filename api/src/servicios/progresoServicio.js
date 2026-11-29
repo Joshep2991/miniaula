@@ -24,7 +24,7 @@ export const registrarIntentoCuestionario = async (leccion, inscripcion, respues
             throw new ErrorAplicacion(
                 422,
                 'TIPO_LECCION_INVALIDO',
-                'Solo se pueden enviar intentos en lecciones de tipo cuestionario'
+                'Solo se pueden enviar intentos en cuestionarios'
             );
         }
 
@@ -43,6 +43,7 @@ export const registrarIntentoCuestionario = async (leccion, inscripcion, respues
         }
 
         const mapaRespuestas = new Map();
+
         for (const item of respuestas) {
             if (mapaRespuestas.has(item.preguntaId)) {
                 throw new ErrorAplicacion(
@@ -51,6 +52,7 @@ export const registrarIntentoCuestionario = async (leccion, inscripcion, respues
                     'No puedes responder la misma pregunta mas de una vez'
                 );
             }
+
             mapaRespuestas.set(item.preguntaId, item.indiceSeleccionado);
         }
 
@@ -63,17 +65,19 @@ export const registrarIntentoCuestionario = async (leccion, inscripcion, respues
         }
 
         let aciertos = 0;
+
         for (const pregunta of preguntas) {
             if (!mapaRespuestas.has(pregunta.id)) {
                 throw new ErrorAplicacion(
                     422,
                     'PREGUNTA_INVALIDA',
-                    'Las respuestas no corresponden a las preguntas del cuestionario'
+                    'Las respuestas no corresponden al cuestionario'
                 );
             }
 
             const indice = mapaRespuestas.get(pregunta.id);
-            if (indice >= pregunta.opciones.length) {
+
+            if (indice < 0 || indice >= pregunta.opciones.length) {
                 throw new ErrorAplicacion(
                     422,
                     'OPCION_INVALIDA',
@@ -104,7 +108,7 @@ export const registrarIntentoCuestionario = async (leccion, inscripcion, respues
             throw new ErrorAplicacion(
                 403,
                 'LIMITE_INTENTOS_ALCANZADO',
-                'Ya utilizaste los 3 intentos permitidos para este cuestionario'
+                'Ya utilizaste los 3 intentos permitidos'
             );
         }
 
@@ -115,17 +119,19 @@ export const registrarIntentoCuestionario = async (leccion, inscripcion, respues
         const aprobado = notaObtenida >= notaMinima;
         const completada = progreso.completada || mejorNota >= notaMinima;
 
-        await progreso.update(
-            {
-                intentos: intentosUsados,
-                mejorNota,
-                completada,
-                actualizadoEn: new Date()
-            },
-            { transaction: transaccion }
-        );
+        await progreso.update({
+            intentos: intentosUsados,
+            mejorNota,
+            completada,
+            actualizadoEn: new Date()
+        }, {
+            transaction: transaccion
+        });
 
-        const cursoCompletado = await actualizarCursoCompletado(inscripcionActual, transaccion);
+        const cursoCompletado = await actualizarCursoCompletado(
+            inscripcionActual,
+            transaccion
+        );
 
         return {
             mensaje: aprobado ? 'Cuestionario aprobado' : 'Cuestionario no aprobado',
@@ -152,25 +158,26 @@ export const obtenerProgresoCurso = async (curso, inscripcion) => {
         where: { inscripcionId: inscripcion.id }
     });
 
-    const mapaProgreso = new Map(progresos.map((p) => [p.leccionId, p]));
+    const mapaProgreso = new Map(
+        progresos.map(progreso => [progreso.leccionId, progreso])
+    );
 
-    let anteriorCompletada = true;
+    let anterioresCompletadas = true;
     let leccionesCompletadas = 0;
 
-    const detalleLecciones = lecciones.map((leccion) => {
-        const reg = mapaProgreso.get(leccion.id);
-        const completada = reg?.completada ?? false;
+    const detalleLecciones = lecciones.map(leccion => {
+        const progreso = mapaProgreso.get(leccion.id);
+        const completada = progreso?.completada ?? false;
 
-        let estado;
+        const estado = !anterioresCompletadas
+            ? 'bloqueada'
+            : completada ? 'completada' : 'actual';
+
         if (completada) {
-            estado = 'completada';
             leccionesCompletadas++;
-        } else if (anteriorCompletada) {
-            estado = 'actual';
-            anteriorCompletada = false;
-        } else {
-            estado = 'bloqueada';
         }
+
+        anterioresCompletadas = anterioresCompletadas && completada;
 
         return {
             id: leccion.id,
@@ -180,8 +187,8 @@ export const obtenerProgresoCurso = async (curso, inscripcion) => {
             notaMinima: leccion.notaMinima,
             estado,
             completada,
-            intentos: reg?.intentos ?? 0,
-            mejorNota: reg?.mejorNota ?? 0
+            intentos: progreso?.intentos ?? 0,
+            mejorNota: progreso?.mejorNota ?? 0
         };
     });
 
@@ -196,7 +203,7 @@ export const obtenerProgresoCurso = async (curso, inscripcion) => {
             titulo: curso.titulo,
             estado: curso.estado
         },
-        completado: inscripcion.completado,
+        completado: totalLecciones > 0 && leccionesCompletadas === totalLecciones,
         totalLecciones,
         leccionesCompletadas,
         porcentajeAvance,

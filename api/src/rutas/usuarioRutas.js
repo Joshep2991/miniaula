@@ -8,8 +8,8 @@ const router = Router();
 
 const esquemaActualizarPerfil = z
     .object({
-        nombre: z.string().trim().min(2).optional(),
-        email: z.string().email().optional()
+        nombre: z.string().trim().min(2).max(100).optional(),
+        email: z.string().trim().email().max(150).optional()
     })
     .refine((datos) => datos.nombre !== undefined || datos.email !== undefined, {
         message: 'Debes enviar nombre o email'
