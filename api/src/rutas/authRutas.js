@@ -22,14 +22,17 @@ const limitadorLogin = rateLimit({
 });
 
 const esquemaRegistro = z.object({
-    nombre: z.string().min(2),
-    email: z.string().email(),
-    password: z.string().min(6),
+    nombre: z.string().trim().min(2).max(100),
+    email: z.string().trim().email().max(150),
+    password: z.string().min(6).refine(
+        (valor) => Buffer.byteLength(valor, 'utf8') <= 72,
+        { message: 'La contraseña supera la longitud permitida' }
+    ),
     rol: z.enum(['estudiante', 'instructor']).default('estudiante')
 });
 
 const esquemaLogin = z.object({
-    email: z.string().email(),
+    email: z.string().trim().email().max(150),
     password: z.string().min(1)
 });
 

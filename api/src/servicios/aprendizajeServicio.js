@@ -8,53 +8,44 @@ const formatearProgreso = (progreso) => ({
     mejorNota: progreso?.mejorNota ?? 0
 });
 
-export const verificarLeccionDesbloqueada = async (
-    leccion,
-    inscripcionId,
-    transaccion
-) => {
-    const anterior = await Leccion.findOne({
+export const verificarLeccionDesbloqueada = async (leccion, inscripcionId, transaccion) => {
+    const anteriores = await Leccion.findAll({
         where: {
             cursoId: leccion.cursoId,
             orden: { [Op.lt]: leccion.orden }
         },
-        order: [['orden', 'DESC']],
+        attributes: ['id'],
         transaction: transaccion
     });
 
-    if (!anterior) {
-        return;
-    }
+    if (anteriores.length === 0) return;
 
-    const progresoAnterior = await Progreso.findOne({
+    const completadas = await Progreso.count({
         where: {
             inscripcionId,
-            leccionId: anterior.id,
+            leccionId: anteriores.map(anterior => anterior.id),
             completada: true
         },
         transaction: transaccion
     });
 
-    if (!progresoAnterior) {
+    if (completadas !== anteriores.length) {
         throw new ErrorAplicacion(
             403,
             'LECCION_BLOQUEADA',
-            'Debes completar la leccion anterior para continuar'
+            'Debes completar las lecciones anteriores para continuar'
         );
     }
 };
 
-export const actualizarCursoCompletado = async (
-    inscripcion,
-    transaccion
-) => {
+export const actualizarCursoCompletado = async (inscripcion, transaccion) => {
     const lecciones = await Leccion.findAll({
         where: { cursoId: inscripcion.cursoId },
         attributes: ['id'],
         transaction: transaccion
     });
 
-    const idsLecciones = lecciones.map((leccion) => leccion.id);
+    const idsLecciones = lecciones.map(leccion => leccion.id);
 
     const completadas = idsLecciones.length > 0
         ? await Progreso.count({

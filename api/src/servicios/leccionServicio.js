@@ -1,5 +1,14 @@
-import { sequelize, Leccion, Pregunta } from '../modelos/index.js';
+import { Op } from 'sequelize';
+import {
+    sequelize,
+    Curso,
+    Inscripcion,
+    Leccion,
+    Pregunta,
+    Progreso
+} from '../modelos/index.js';
 import { ErrorAplicacion } from '../utilidades/ErrorAplicacion.js';
+import { actualizarCursoCompletado } from './aprendizajeServicio.js';
 
 const CAMPOS_EDITABLES = {
     contenido: ['titulo', 'contenido', 'videoUrl'],
@@ -8,8 +17,8 @@ const CAMPOS_EDITABLES = {
 
 const seleccionarCampos = (datos, campos) => Object.fromEntries(
     campos
-        .filter((campo) => datos[campo] !== undefined)
-        .map((campo) => [campo, datos[campo]])
+        .filter(campo => datos[campo] !== undefined)
+        .map(campo => [campo, datos[campo]])
 );
 
 export const obtenerLeccionesDeCurso = (cursoId) => Leccion.findAll({
@@ -22,25 +31,75 @@ export const obtenerLeccionesDeCurso = (cursoId) => Leccion.findAll({
 });
 
 export const crearLeccion = async (cursoId, datos) => {
-    const ultimoOrden = Number(await Leccion.max('orden', { where: { cursoId } })) || 0;
+    return sequelize.transaction(async (transaccion) => {
+        const curso = await Curso.findByPk(cursoId, {
+            transaction: transaccion,
+            lock: transaccion.LOCK.UPDATE
+        });
 
-    return Leccion.create({ ...datos, cursoId, orden: ultimoOrden + 1 });
+        if (!curso) {
+            throw new ErrorAplicacion(
+                404,
+                'CURSO_NO_ENCONTRADO',
+                'El curso no existe'
+            );
+        }
+
+        if (curso.estado === 'publicado' && datos.tipo === 'cuestionario') {
+            throw new ErrorAplicacion(
+                422,
+                'CURSO_PUBLICADO',
+                'Archiva el curso antes de agregar un cuestionario nuevo'
+            );
+        }
+
+        const ultimoOrden = Number(await Leccion.max('orden', {
+            where: { cursoId },
+            transaction: transaccion
+        })) || 0;
+
+        const leccion = await Leccion.create({
+            ...datos,
+            cursoId,
+            orden: ultimoOrden + 1
+        }, {
+            transaction: transaccion
+        });
+
+        await Inscripcion.update(
+            { completado: false },
+            {
+                where: { cursoId },
+                transaction: transaccion
+            }
+        );
+
+        return leccion;
+    });
 };
 
 export const actualizarLeccion = async (leccion, datos) => {
-    const cambios = seleccionarCampos(datos, CAMPOS_EDITABLES[leccion.tipo]);
+    const cambios = seleccionarCampos(
+        datos,
+        CAMPOS_EDITABLES[leccion.tipo]
+    );
 
     if (Object.keys(cambios).length === 0) {
         throw new ErrorAplicacion(
             422,
             'SIN_CAMBIOS_APLICABLES',
-            `Ningun campo enviado se puede editar en una leccion de tipo ${leccion.tipo}`
+            'No se enviaron campos editables para esta leccion'
         );
     }
 
     if (leccion.tipo === 'contenido') {
-        const contenido = cambios.contenido !== undefined ? cambios.contenido : leccion.contenido;
-        const videoUrl = cambios.videoUrl !== undefined ? cambios.videoUrl : leccion.videoUrl;
+        const contenido = cambios.contenido !== undefined
+            ? cambios.contenido
+            : leccion.contenido;
+
+        const videoUrl = cambios.videoUrl !== undefined
+            ? cambios.videoUrl
+            : leccion.videoUrl;
 
         if (!contenido && !videoUrl) {
             throw new ErrorAplicacion(
@@ -51,21 +110,68 @@ export const actualizarLeccion = async (leccion, datos) => {
         }
     }
 
+    if (
+        leccion.tipo === 'cuestionario'
+        && cambios.notaMinima !== undefined
+        && cambios.notaMinima !== leccion.notaMinima
+    ) {
+        const totalIntentos = await Progreso.count({
+            where: {
+                leccionId: leccion.id,
+                intentos: { [Op.gt]: 0 }
+            }
+        });
+
+        if (totalIntentos > 0) {
+            throw new ErrorAplicacion(
+                409,
+                'CUESTIONARIO_CON_INTENTOS',
+                'No se puede cambiar la nota minima de un cuestionario que ya tiene intentos'
+            );
+        }
+    }
+
     return leccion.update(cambios);
 };
 
 export const eliminarLeccion = async (leccion, curso) => {
-    const totalLecciones = await Leccion.count({ where: { cursoId: curso.id } });
-
-    if (curso.estado === 'publicado' && totalLecciones === 1) {
-        throw new ErrorAplicacion(
-            422,
-            'CURSO_PUBLICADO_SIN_LECCIONES',
-            'Un curso publicado necesita al menos una leccion. Archivalo antes de eliminar la ultima.'
-        );
-    }
-
     await sequelize.transaction(async (transaccion) => {
+        const cursoActual = await Curso.findByPk(curso.id, {
+            transaction: transaccion,
+            lock: transaccion.LOCK.UPDATE
+        });
+
+        if (!cursoActual) {
+            throw new ErrorAplicacion(
+                404,
+                'CURSO_NO_ENCONTRADO',
+                'El curso no existe'
+            );
+        }
+
+        const totalLecciones = await Leccion.count({
+            where: { cursoId: curso.id },
+            transaction: transaccion
+        });
+
+        const inscripciones = await Inscripcion.findAll({
+            where: { cursoId: curso.id },
+            order: [['id', 'ASC']],
+            transaction: transaccion,
+            lock: transaccion.LOCK.UPDATE
+        });
+
+        if (
+            totalLecciones <= 1
+            && (cursoActual.estado === 'publicado' || inscripciones.length > 0)
+        ) {
+            throw new ErrorAplicacion(
+                422,
+                'CURSO_SIN_LECCIONES',
+                'El curso debe conservar al menos una leccion'
+            );
+        }
+
         await leccion.destroy({ transaction: transaccion });
 
         const restantes = await Leccion.findAll({
@@ -76,38 +182,61 @@ export const eliminarLeccion = async (leccion, curso) => {
 
         for (const [indice, restante] of restantes.entries()) {
             if (restante.orden !== indice + 1) {
-                await restante.update({ orden: indice + 1 }, { transaction: transaccion });
+                await restante.update(
+                    { orden: indice + 1 },
+                    { transaction: transaccion }
+                );
             }
+        }
+
+        for (const inscripcion of inscripciones) {
+            await actualizarCursoCompletado(inscripcion, transaccion);
         }
     });
 };
 
 export const reordenarLecciones = async (cursoId, ids) => {
-    const lecciones = await Leccion.findAll({ where: { cursoId }, attributes: ['id'] });
-    const idsDelCurso = lecciones.map((leccion) => leccion.id);
-    const ordenCompleto = ids.length === idsDelCurso.length
-        && ids.every((id) => idsDelCurso.includes(id));
+    return sequelize.transaction(async (transaccion) => {
+        await Curso.findByPk(cursoId, {
+            transaction: transaccion,
+            lock: transaccion.LOCK.UPDATE
+        });
 
-    if (!ordenCompleto) {
-        throw new ErrorAplicacion(
-            422,
-            'ORDEN_INVALIDO',
-            'Debes enviar todas las lecciones del curso, sin repetir y sin lecciones ajenas'
-        );
-    }
+        const lecciones = await Leccion.findAll({
+            where: { cursoId },
+            attributes: ['id'],
+            transaction: transaccion
+        });
 
-    await sequelize.transaction(async (transaccion) => {
+        const idsDelCurso = lecciones.map(leccion => leccion.id);
+
+        const ordenCompleto = ids.length === idsDelCurso.length
+            && new Set(ids).size === ids.length
+            && ids.every(id => idsDelCurso.includes(id));
+
+        if (!ordenCompleto) {
+            throw new ErrorAplicacion(
+                422,
+                'ORDEN_INVALIDO',
+                'Debes enviar todas las lecciones del curso sin repetir'
+            );
+        }
+
         for (const [indice, id] of ids.entries()) {
             await Leccion.update(
                 { orden: indice + 1 },
-                { where: { id }, transaction: transaccion }
+                {
+                    where: { id, cursoId },
+                    transaction: transaccion
+                }
             );
         }
-    });
 
-    return Leccion.findAll({
-        where: { cursoId },
-        attributes: ['id', 'titulo', 'tipo', 'orden'],
-        order: [['orden', 'ASC']]
+        return Leccion.findAll({
+            where: { cursoId },
+            attributes: ['id', 'titulo', 'tipo', 'orden'],
+            order: [['orden', 'ASC']],
+            transaction: transaccion
+        });
     });
 };
